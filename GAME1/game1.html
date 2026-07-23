@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>はじめての</title>
+  <style>
+    body {
+      background-color: black;
+      color: white;
+      font-family: sans-serif;
+      text-align: center;
+      margin: 0;
+    }
+
+    .game-screen {
+      position: relative;
+      width: 1000px;
+      height: auto;
+      margin: 0 auto;
+      background-color: #333;
+      overflow: hidden;
+    }
+    .game-screen img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .text-box {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      z-index: 100000;
+      background-color: rgba(0, 0, 0, 0.7);
+      box-sizing: border-box;
+      padding: 15px;
+    }
+
+    .text-box p {
+      margin: 0 0 10px 0;
+      text-align: left;
+    }
+
+    button {
+      background-color: white;
+      color: black;
+      border: none;
+      padding: 10px 20px;
+      margin: 0 5px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+ <h1>僕の物語</h1>
+
+  <div class="game-screen">
+    <img src="クレーンゲーム.jpeg" alt="背景画像" >
+    <div class="text-box">
+      <p>「……ここは、どこだろう?」</p>
+      <button id="back-btn">戻る</button>
+      <button id="next-btn">次へ</button>
+    </div>
+  </div> 
+ <script>
+  let storyLines = [
+    "「……ここは、どこだろう?」",
+    "気がつくと、見知らぬ教室にいた。",
+    "窓の外には、誰もいない校庭が広がっている。",
+    "……そろそろ、動いてみよう。"
+  ];
+
+  let currentIndex = 0;
+
+  let nextButton = document.querySelector("#next-btn");
+  let backButton = document.querySelector("#back-btn");
+  let storyText = document.querySelector(".text-box p");
+
+  nextButton.addEventListener("click", function() {
+    if (currentIndex < storyLines.length - 1) {
+      currentIndex = currentIndex + 1;
+      storyText.textContent = storyLines[currentIndex];
+    } else {
+      console.log("これ以上先のセリフはありません");
+    }
+  });
+  backButton.addEventListener("click", function() {
+    if (currentIndex > 0) {
+      currentIndex = currentIndex - 1;
+      storyText.textContent = storyLines[currentIndex];
+    } else {
+      console.log("これより前のセリフはありません");
+    }
+  });
+  </script>
+</body>
+</html>

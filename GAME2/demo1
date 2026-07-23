@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>じゃんけんゲーム</title>
+  <style>
+    body {
+      background-color: black;
+      color: white;
+      font-family: sans-serif;
+      text-align: center;
+      margin: 0;
+    }
+
+    button {
+      background-color: white;
+      color: black;
+      border: none;
+      padding: 10px 20px;
+      margin: 5px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      background-color: gray;
+      cursor: not-allowed;
+    }
+
+    /* ---------- 画面切り替えの共通スタイル ---------- */
+    .screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+      padding-top: 60px;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* ---------- じゃんけん画面 ---------- */
+    .battle-box {
+      position: relative;
+      width: 600px;
+      height: 400px;
+      margin: 0 auto;
+      background-color: #333;
+      overflow: hidden;
+    }
+
+    .enemy-img {
+      position: absolute;
+      top: 20px;
+      right: 40px;
+      width: 200px;
+    }
+
+    .hands-display {
+      position: absolute;
+      top: 280px;
+      left: 0;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .hand-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .hand-img {
+      width: 80px;
+      height: 80px;
+    }
+
+    .hand-label {
+      margin: 5px 0 0 0;
+      font-size: 14px;
+    }
+
+    .text-box {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background-color: rgba(0, 0, 0, 0.7);
+      box-sizing: border-box;
+      padding: 15px;
+    }
+
+    .text-box p {
+      margin: 0 0 10px 0;
+    }
+
+    /* ---------- オプション画面 ---------- */
+    .option-row {
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========== タイトル画面 ========== -->
+  <div id="title-screen" class="screen active">
+    <h1>じゃんけん</h1>
+    <button id="start-btn">スタート</button>
+    <button id="option-btn">オプション</button>
+  </div>
+
+  <!-- ========== じゃんけん画面 ========== -->
+  <div id="game-screen" class="screen">
+    <div class="battle-box">
+      <img id="enemy-img" src="images/enemy-wait.png" alt="敵キャラクター" class="enemy-img">
+
+      <div class="hands-display">
+        <div class="hand-slot">
+          <img id="player-hand-img" class="hand-img" src="" alt="" style="display: none;">
+          <p class="hand-label">あなた</p>
+        </div>
+      </div>
+
+      <div class="text-box">
+        <p id="result-text">手を選んでください</p>
+
+        <div id="hand-select">
+          <button class="hand-btn" data-hand="グー">グー</button>
+          <button class="hand-btn" data-hand="チョキ">チョキ</button>
+          <button class="hand-btn" data-hand="パー">パー</button>
+        </div>
+
+        <button id="title-btn" style="display: none;">タイトルへ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== オプション画面 ========== -->
+  <div id="option-screen" class="screen">
+    <h1>オプション</h1>
+
+    <div class="option-row">
+      <label for="bgm-slider">BGM</label><br>
+      <input type="range" id="bgm-slider" min="0" max="100" value="50">
+      <span id="bgm-value">50</span>
+    </div>
+
+    <div class="option-row">
+      <label for="se-slider">SE</label><br>
+      <input type="range" id="se-slider" min="0" max="100" value="50">
+      <span id="se-value">50</span>
+    </div>
+
+    <button id="back-btn">戻る</button>
+  </div>
+
+  <script>
+    // ========================================
+    // 音声(BGM / SE)
+    // ========================================
+    let bgm = new Audio("audio/bgm.mp3");
+    bgm.loop = true;
+
+    let bgmStarted = false;
+
+    function startBgmIfNeeded() {
+      if (!bgmStarted) {
+        bgm.play();
+        bgmStarted = true;
+      }
+    }
+
+    // 最初のクリックでBGMを再生開始する(ブラウザの自動再生制限への対応)
+    document.addEventListener("click", startBgmIfNeeded, { once: true });
+
+    function playSE(path) {
+      let se = new Audio(path);
+      se.volume = seSlider.value / 100;
+      se.play();
+    }
+
+    // ========================================
+    // 画面切り替え
+    // ========================================
+    let screens = document.querySelectorAll(".screen");
+
+    function showScreen(screenId) {
+      screens.forEach(function (screen) {
+        screen.classList.remove("active");
+      });
+      document.querySelector("#" + screenId).classList.add("active");
+    }
+
+    document.querySelector("#start-btn").addEventListener("click", function () {
+      playSE("audio/se-click.mp3");
+      showScreen("game-screen");
+    });
+
+    document.querySelector("#option-btn").addEventListener("click", function () {
+      playSE("audio/se-click.mp3");
+      showScreen("option-screen");
+    });
+
+    document.querySelector("#back-btn").addEventListener("click", function () {
+      playSE("audio/se-click.mp3");
+      showScreen("title-screen");
+    });
+
+    // ========================================
+    // じゃんけんロジック
+    // ========================================
+    let hands = ["グー", "チョキ", "パー"];
+
+    let resultText = document.querySelector("#result-text");
+    let handButtons = document.querySelectorAll(".hand-btn");
+    let titleButton = document.querySelector("#title-btn");
+    let enemyImg = document.querySelector("#enemy-img");
+    let playerHandImg = document.querySelector("#player-hand-img");
+
+    // プレイヤーの手 → イラストのパス
+    let handImages = {
+      "グー": "images/hand-gu.png",
+      "チョキ": "images/hand-choki.png",
+      "パー": "images/hand-pa.png"
+    };
+
+    // 相手の手 → 敵の立ち絵のパス
+    let enemyImages = {
+      "グー": "images/enemy-gu.png",
+      "チョキ": "images/enemy-choki.png",
+      "パー": "images/enemy-pa.png"
+    };
+
+    function judge(playerHand, computerHand) {
+      if (playerHand === computerHand) {
+        return "あいこ";
+      } else if (playerHand === "グー" && computerHand === "チョキ") {
+        return "勝ち";
+      } else if (playerHand === "チョキ" && computerHand === "パー") {
+        return "勝ち";
+      } else if (playerHand === "パー" && computerHand === "グー") {
+        return "勝ち";
+      } else {
+        return "負け";
+      }
+    }
+
+    function setButtonsDisabled(isDisabled) {
+      handButtons.forEach(function (button) {
+        button.disabled = isDisabled;
+      });
+    }
+
+    handButtons.forEach(function (button) {
+      button.addEventListener("click", function () {
+        playSE("audio/se-select.mp3");
+
+        let playerHand = button.dataset.hand;
+
+        let randomNumber = Math.floor(Math.random() * 3);
+        let computerHand = hands[randomNumber];
+
+        // プレイヤーの手を表示
+        playerHandImg.src = handImages[playerHand];
+        playerHandImg.style.display = "inline-block";
+
+        // 敵の立ち絵を、相手が出した手のポーズに切り替える
+        enemyImg.src = enemyImages[computerHand];
+
+        resultText.textContent = "あなた: " + playerHand + " / 相手: " + computerHand;
+
+        // 結果が出るまでボタンを押せなくする
+        setButtonsDisabled(true);
+
+        setTimeout(function () {
+          let result = judge(playerHand, computerHand);
+          resultText.textContent += " → " + result;
+
+          if (result === "あいこ") {
+            // あいこなら1秒後に自動でリセットして再挑戦
+            setTimeout(function () {
+              resultText.textContent = "あいこでした!もう一度選んでください";
+              playerHandImg.style.display = "none";
+              enemyImg.src = "images/enemy-wait.png";
+              setButtonsDisabled(false);
+            }, 1000);
+          } else if (result === "勝ち") {
+            // プレイヤーの勝ち → 敵は負けポーズ
+            enemyImg.src = "images/enemy-lose.png";
+            titleButton.style.display = "inline-block";
+          } else {
+            // プレイヤーの負け → 敵は勝ちポーズ
+            enemyImg.src = "images/enemy-win.png";
+            titleButton.style.display = "inline-block";
+          }
+        }, 1000);
+      });
+    });
+
+    titleButton.addEventListener("click", function () {
+      playSE("audio/se-click.mp3");
+
+      resultText.textContent = "手を選んでください";
+      playerHandImg.style.display = "none";
+      enemyImg.src = "images/enemy-wait.png";
+      titleButton.style.display = "none";
+      setButtonsDisabled(false);
+      showScreen("title-screen");
+
+      // タイトルに戻ったタイミングでBGMを最初から再生し直す
+      bgm.currentTime = 0;
+    });
+
+    // ========================================
+    // オプション画面(音量スライダー)
+    // ========================================
+    let bgmSlider = document.querySelector("#bgm-slider");
+    let bgmValue = document.querySelector("#bgm-value");
+    bgm.volume = bgmSlider.value / 100;  // 初期音量をスライダーの初期値に合わせる
+
+    bgmSlider.addEventListener("input", function () {
+      bgmValue.textContent = bgmSlider.value;
+      bgm.volume = bgmSlider.value / 100;
+    });
+
+    let seSlider = document.querySelector("#se-slider");
+    let seValue = document.querySelector("#se-value");
+
+    seSlider.addEventListener("input", function () {
+      seValue.textContent = seSlider.value;
+    });
+  </script>
+</body>
+</html>
